@@ -121,9 +121,8 @@ export const SAMPLE: Coin[] = [
 }))
 
 export function formatPrice(p: number): string {
-  if (p >= 1000) return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 0 })
   if (p >= 1) return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 4 })
+  return '$' + p.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
 }
 
 export function formatCap(c: number): string {
