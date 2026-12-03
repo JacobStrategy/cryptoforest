@@ -16,7 +16,7 @@ OUT = os.path.join(os.path.expanduser("~"), "Desktop", "CryptoForest")
 sc = coll = dg = None
 
 
-def setup(name):
+def setup(name, prefix=None):
     """Work in scene "Trees", in a fresh collection `name` (lookdev_* objects survive)."""
     global sc, coll
     sc = bpy.data.scenes.get("Trees") or bpy.data.scenes.new("Trees")
@@ -27,7 +27,10 @@ def setup(name):
     if coll is None:
         coll = bpy.data.collections.new(name)
         sc.collection.children.link(coll)
-    prefix = name.split("_")[0] + "_"
+    lc = sc.view_layers[0].layer_collection.children.get(name)
+    if lc is not None:
+        lc.exclude = False  # a look-dev pass may have excluded it
+    prefix = (prefix or name.split("_")[0]) + "_"
     for o in list(coll.objects):
         if not o.name.startswith("lookdev_"):
             bpy.data.objects.remove(o, do_unlink=True)
