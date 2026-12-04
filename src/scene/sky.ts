@@ -8,15 +8,15 @@ type Grade = {
 }
 
 const KEYS: Grade[] = [
-  { h: 0, top: '#05090A', mid: '#0B1414', horizon: '#1C2A30', fog: '#18242A', sun: '#9FB4D8', sunI: 0.25, hemiI: 0.35, fillI: 0.15, exposure: 0.9 },
-  { h: 5, top: '#06090B', mid: '#0E1717', horizon: '#26303A', fog: '#202A30', sun: '#9FB4D8', sunI: 0.25, hemiI: 0.4, fillI: 0.15, exposure: 0.9 },
+  { h: 0, top: '#070C10', mid: '#13202A', horizon: '#2E4252', fog: '#22313C', sun: '#A9C0E6', sunI: 0.9, hemiI: 0.8, fillI: 0.4, exposure: 1.15 },
+  { h: 5, top: '#070C10', mid: '#13202A', horizon: '#2E4252', fog: '#22313C', sun: '#A9C0E6', sunI: 0.9, hemiI: 0.8, fillI: 0.4, exposure: 1.15 },
   { h: 6.75, top: '#16211A', mid: '#3A4A4C', horizon: '#E7A88A', fog: '#B98A78', sun: '#F4B48E', sunI: 2.2, hemiI: 0.8, fillI: 0.5, exposure: 1.0 },
   { h: 10, top: '#2E4A5A', mid: '#5F7E86', horizon: '#C9D6C8', fog: '#A9B7A8', sun: '#FFF1D8', sunI: 3.4, hemiI: 1.2, fillI: 0.6, exposure: 1.0 },
   { h: 15, top: '#2C4554', mid: '#5E7A7C', horizon: '#D9CFA8', fog: '#B5AB86', sun: '#FFE6BE', sunI: 3.2, hemiI: 1.1, fillI: 0.6, exposure: 1.0 },
   { h: 17.75, top: '#0E1612', mid: '#2A3424', horizon: '#EDBD6B', fog: '#C8964F', sun: '#F0C27A', sunI: 3.0, hemiI: 1.1, fillI: 1.15, exposure: 1.1 },
   { h: 19.5, top: '#0A100D', mid: '#2A2A22', horizon: '#C9714A', fog: '#7C5236', sun: '#E89060', sunI: 1.2, hemiI: 0.6, fillI: 0.4, exposure: 1.0 },
-  { h: 21.5, top: '#05090A', mid: '#0E1515', horizon: '#2A2D34', fog: '#1E2428', sun: '#9FB4D8', sunI: 0.3, hemiI: 0.4, fillI: 0.18, exposure: 0.9 },
-  { h: 24, top: '#05090A', mid: '#0B1414', horizon: '#1C2A30', fog: '#18242A', sun: '#9FB4D8', sunI: 0.25, hemiI: 0.35, fillI: 0.15, exposure: 0.9 },
+  { h: 21.5, top: '#070C10', mid: '#13202A', horizon: '#2E4252', fog: '#22313C', sun: '#A9C0E6', sunI: 0.8, hemiI: 0.8, fillI: 0.4, exposure: 1.15 },
+  { h: 24, top: '#070C10', mid: '#13202A', horizon: '#2E4252', fog: '#22313C', sun: '#A9C0E6', sunI: 0.9, hemiI: 0.8, fillI: 0.4, exposure: 1.15 },
 ]
 
 const C = (hex: string) => new THREE.Color(hex)

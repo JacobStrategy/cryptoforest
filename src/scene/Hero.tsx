@@ -16,14 +16,14 @@ export function Hero() {
       dpr={[1, 2]}
       camera={{ fov: 30, near: 0.1, far: 900, position: [-4, 2.2, 52] }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }}
-      onPointerMissed={() => useForest.getState().select(null)}
+      onPointerMissed={() => useForest.getState().hover(null)}
     >
       <Scene />
     </Canvas>
   )
 }
 
-/** Shared grade so sky, fog and lights move together as the sun is scrubbed. */
+/** Shared grade so sky, fog and lights move together through the day. */
 const grade = makeSky()
 
 function Scene() {
@@ -33,6 +33,7 @@ function Scene() {
     <>
       <Atmosphere />
       <Ground />
+      <Fireflies />
       <Suspense fallback={null}>
         {trees.map((t, i) => (
           <Tree key={t.coin.id} t={t} order={i} />
@@ -84,7 +85,7 @@ function Atmosphere() {
     }),
     [],
   )
-  const fog = useMemo(() => new THREE.FogExp2('#C8964F', 0.0075), [])
+  const fog = useMemo(() => new THREE.FogExp2('#C8964F', 0.016), [])
   useEffect(() => {
     scene.fog = fog
     return () => { scene.fog = null }
@@ -142,12 +143,78 @@ function Atmosphere() {
   )
 }
 
+/** Dark ground with a soft, mossy clearing where the grove stands. */
 function Ground() {
+  const clearing = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 256
+    const g = c.getContext('2d')!
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+    r.addColorStop(0, 'rgba(116,128,62,1)')
+    r.addColorStop(0.55, 'rgba(98,104,52,0.85)')
+    r.addColorStop(1, 'rgba(74,65,38,0)')
+    g.fillStyle = r
+    g.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 2600; i++) {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * 118
+      g.fillStyle = `rgba(${150 + Math.random() * 60},${150 + Math.random() * 50},${70 + Math.random() * 30},${0.08 + Math.random() * 0.1})`
+      g.fillRect(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1.5, 1.5)
+    }
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
   return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
-      <circleGeometry args={[600, 96]} />
-      <meshStandardMaterial color="#4A4126" roughness={1} />
-    </mesh>
+    <>
+      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+        <circleGeometry args={[600, 96]} />
+        <meshStandardMaterial color="#3B3420" roughness={1} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[1, 0.01, -3]} receiveShadow>
+        <circleGeometry args={[15, 64]} />
+        <meshStandardMaterial map={clearing} transparent depthWrite={false} roughness={1} />
+      </mesh>
+    </>
+  )
+}
+
+/** A few warm motes drifting through the grove; they glow brighter as the light goes. */
+function Fireflies({ count = 70 }: { count?: number }) {
+  const pts = useRef<THREE.Points>(null)
+  const mat = useRef<THREE.PointsMaterial>(null)
+  const seeds = useMemo(() => Array.from({ length: count }, () => [Math.random() * 18 - 8, Math.random() * 4 + 0.4, Math.random() * 16 - 12, Math.random() * 6.28] as const), [count])
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3))
+    return g
+  }, [count])
+  const sprite = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 32
+    const g = c.getContext('2d')!
+    const r = g.createRadialGradient(16, 16, 0, 16, 16, 16)
+    r.addColorStop(0, 'rgba(255,236,180,1)')
+    r.addColorStop(0.3, 'rgba(240,194,122,0.6)')
+    r.addColorStop(1, 'rgba(240,194,122,0)')
+    g.fillStyle = r
+    g.fillRect(0, 0, 32, 32)
+    return new THREE.CanvasTexture(c)
+  }, [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime * (reduced() ? 0 : 1)
+    const a = geo.attributes.position as THREE.BufferAttribute
+    seeds.forEach(([x, y, z, p], i) => a.setXYZ(i, x + Math.sin(t * 0.21 + p) * 0.8, y + Math.sin(t * 0.37 + p * 2) * 0.35, z + Math.cos(t * 0.17 + p) * 0.8))
+    a.needsUpdate = true
+    if (mat.current) {
+      const dark = 1 - THREE.MathUtils.smoothstep(grade.sunI, 0.3, 3.2)
+      mat.current.opacity = 0.35 + dark * 0.6
+      mat.current.size = 0.16 + dark * 0.08
+    }
+  })
+  return (
+    <points ref={pts} geometry={geo}>
+      <pointsMaterial ref={mat} map={sprite} transparent depthWrite={false} blending={THREE.AdditiveBlending} color="#F0C27A" sizeAttenuation fog={false} />
+    </points>
   )
 }
 
@@ -182,7 +249,7 @@ function Tree({ t, order }: { t: Placed; order: number }) {
   })
 
   const hover = useForest((s) => s.hover)
-  const select = useForest((s) => s.select)
+  const focus = useForest((s) => s.focus)
   const tagged = useTagged(t)
 
   return (
@@ -195,7 +262,7 @@ function Tree({ t, order }: { t: Placed; order: number }) {
         visible={false}
         onPointerOver={(e) => { e.stopPropagation(); hover(id); document.body.style.cursor = 'pointer' }}
         onPointerOut={() => { if (useForest.getState().hoveredId === id) hover(null); document.body.style.cursor = '' }}
-        onClick={(e) => { e.stopPropagation(); select(useForest.getState().selectedId === id ? null : id) }}
+        onClick={(e) => { e.stopPropagation(); focus(id) }}
       >
         <boxGeometry args={[size.x * 0.8, size.y * 0.75, size.z * 0.8]} />
       </mesh>
@@ -208,20 +275,45 @@ function Tree({ t, order }: { t: Placed; order: number }) {
   )
 }
 
-/** Signature trees always wear a tag on desktop; the others show theirs while hovered or picked. While walking, only the tree walked to keeps its tag. */
+/** Signature trees wear a tag (only Bitcoin on phones); others show theirs while hovered. All hide while a tree is open. */
 function useTagged(t: Placed) {
-  const active = useForest((s) => s.hoveredId === t.coin.id || s.selectedId === t.coin.id)
-  const walkId = useForest((s) => s.walkId)
+  const hot = useForest((s) => s.hoveredId === t.coin.id)
+  const focused = useForest((s) => s.focusId !== null)
   const narrow = useThree((s) => s.size.width < 720)
-  if (walkId) return walkId === t.coin.id
-  if (narrow) return t.coin.id === 'bitcoin' || active
-  return t.signature || active
+  if (focused) return false
+  if (narrow) return t.coin.id === 'bitcoin' || hot
+  return t.signature || hot
 }
 
-const HOME = { pos: new THREE.Vector3(-4, 2.2, 52), look: new THREE.Vector3(-3.5, 6.8, -2) }
-const HOME_NARROW_LOOK = new THREE.Vector3(4.5, 14, -2)
+const HOME = { pos: new THREE.Vector3(-6.5, 2.4, 29), look: new THREE.Vector3(-4.8, 3.3, -1) }
+const HOME_NARROW_LOOK = new THREE.Vector3(1.4, 7.4, -1)
 
-/** Low cinematic camera: drag to swing round the clearing, eases toward a hovered tree, walks up to a picked one. */
+/**
+ * Direction (in the ground plane) to view a tree from without another tree in the way:
+ * tries angles fanning out from straight ahead and keeps the first clear line of sight.
+ */
+function clearView(tree: Placed, trees: Placed[], dist: number) {
+  let best = new THREE.Vector3(0, 0, 1), bestScore = Infinity
+  const dir = new THREE.Vector3()
+  for (const deg of [0, 12, -12, 24, -24, 36, -36, 48, -48, 60, -60, 72, -72]) {
+    const a = THREE.MathUtils.degToRad(deg)
+    dir.set(Math.sin(a), 0, Math.cos(a))
+    // How far other trees push into the line of sight; a small bias keeps the view frontal.
+    let score = Math.abs(deg) * 0.004
+    for (const o of trees) {
+      if (o === tree) continue
+      const ox = o.x - tree.x, oz = o.z - tree.z
+      const along = ox * dir.x + oz * dir.z
+      if (along < 0 || along > dist) continue
+      const off = Math.abs(ox * dir.z - oz * dir.x)
+      score += Math.max(0, o.height * 0.6 + tree.height * 0.3 - off) * o.height
+    }
+    if (score < bestScore) { bestScore = score; best = dir.clone() }
+  }
+  return best
+}
+
+/** Low camera on the grove: drag to swing round it, eases toward a hovered tree, glides in close to a clicked one. */
 function Rig({ trees }: { trees: Placed[] }) {
   const { camera, gl, size } = useThree()
   const yaw = useRef(0)
@@ -278,25 +370,26 @@ function Rig({ trees }: { trees: Placed[] }) {
     want.copy(lookAt).add(home)
     wantLook.copy(lookAt)
 
-    const walkTree = st.walkId ? trees.find((t) => t.coin.id === st.walkId) : null
-    const hoverId = st.hoveredId ?? st.selectedId
-    const hoverTree = hoverId ? trees.find((t) => t.coin.id === hoverId) : null
+    const focusTree = st.focusId ? trees.find((t) => t.coin.id === st.focusId) : null
+    const hoverTree = st.hoveredId ? trees.find((t) => t.coin.id === st.hoveredId) : null
     let rate = 1 / 0.9
-    if (walkTree) {
-      // Stand far enough back that the crown and its tag stay in frame.
-      const tp = new THREE.Vector3(walkTree.x, walkTree.height * 0.74, walkTree.z)
-      const dir = want.clone().sub(tp).setY(0).normalize()
-      const dist = walkTree.height * 2.7 + 6
-      want.copy(tp).addScaledVector(dir, dist).setY(Math.max(1.8, walkTree.height * 0.3))
+    if (focusTree) {
+      // Close-up: the whole tree fills most of the frame, beside the panel.
+      const tp = new THREE.Vector3(focusTree.x, focusTree.height * 0.5, focusTree.z)
+      const dist = focusTree.height * (narrow ? 2.6 : 2.5) + 3
+      const dir = clearView(focusTree, trees, dist)
+      want.copy(tp).addScaledVector(dir, dist).setY(Math.max(1.2, focusTree.height * 0.42))
       wantLook.copy(tp)
-      // On wide screens, keep the tree right of the copy column by aiming left of it.
-      if (!narrow) {
-        const right = new THREE.Vector3(dir.z, 0, -dir.x)
+      const right = new THREE.Vector3(dir.z, 0, -dir.x)
+      if (narrow) {
+        // Tree in the top half, panel sheet below.
+        wantLook.y -= focusTree.height * 0.42
+      } else {
+        // Tree left of centre, panel on the right.
         const halfW = dist * Math.tan(THREE.MathUtils.degToRad(15)) * (size.width / size.height)
-        wantLook.addScaledVector(right, -halfW * 0.38)
-        want.addScaledVector(right, -halfW * 0.38)
+        wantLook.addScaledVector(right, halfW * 0.28)
       }
-      rate = 1 / 0.8
+      rate = 1 / 0.7
     } else if (hoverTree) {
       // Dolly 6% toward the tree and turn a quarter of the way to look at it.
       const tp = new THREE.Vector3(hoverTree.x, hoverTree.height * 0.55, hoverTree.z)

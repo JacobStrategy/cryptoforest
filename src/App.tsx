@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Hero } from './scene/Hero'
-import { SunScrubber } from './ui/SunScrubber'
-import { useForest, coinView } from './data/store'
+import { SunClock } from './ui/SunClock'
+import { CoinPanel } from './ui/CoinPanel'
+import { useForest } from './data/store'
 import { formatChange } from './data/market'
 
 const Leaf = ({ size, stroke = 1.4 }: { size: number; stroke?: number }) => (
@@ -26,6 +27,7 @@ export default function App() {
   const load = useForest((s) => s.load)
   const status = useForest((s) => s.status)
   const dragged = useForest((s) => s.dragged)
+  const focused = useForest((s) => s.focusId !== null)
   const narrow = useNarrow()
 
   useEffect(() => {
@@ -37,9 +39,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        const s = useForest.getState()
-        s.select(null)
-        s.walk(null)
+        useForest.getState().focus(null)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -48,12 +48,11 @@ export default function App() {
 
   const explore = (e: React.MouseEvent) => {
     e.preventDefault()
-    const s = useForest.getState()
-    s.walk(s.walkId ? null : 'bitcoin')
+    useForest.getState().focus('bitcoin')
   }
 
   return (
-    <main className="hero">
+    <main className={`hero${focused ? ' is-focused' : ''}`}>
       <div className="stage" aria-label="A 3D forest where each tree is one of the ten largest cryptocurrencies">
         <Hero />
       </div>
@@ -111,10 +110,11 @@ export default function App() {
             <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="11" cy="11" r="9.5" opacity="0.5" /><path d="M6 11h10M8.5 8.5 6 11l2.5 2.5M13.5 8.5 16 11l-2.5 2.5" /></svg>
           </span>
         )}
-        {narrow ? 'SWIPE TO EXPLORE' : 'DRAG TO EXPLORE'}
+        {narrow ? 'TAP A TREE' : 'CLICK A TREE TO VISIT IT'}
       </div>
 
-      <SunScrubber narrow={narrow} />
+      <SunClock narrow={narrow} />
+      <CoinPanel />
 
       {!narrow && (
         <div className={`cf-fade live s-${status}`} style={{ animationDelay: '1800ms' }} title={status === 'sample' ? 'The live feed did not answer; showing sample prices and retrying every minute' : 'Live from CoinGecko'}>
@@ -126,21 +126,18 @@ export default function App() {
   )
 }
 
-/** On phones only Bitcoin wears a tag; Ether and Tether sit as chips at the edges that walk you over. */
+/** On phones only Bitcoin wears a tag; Ether and Tether sit as chips at the edges that open their trees. */
 function EdgeChips() {
   const coins = useForest((s) => s.coins)
-  const hour = useForest((s) => s.hour)
-  const scrubbed = useForest((s) => s.scrubbed)
-  const walk = useForest((s) => s.walk)
+  const focus = useForest((s) => s.focus)
   const chip = (id: string, side: 'left' | 'right', ring: string, arrow: string) => {
     const c = coins.find((x) => x.id === id)
     if (!c) return null
-    const v = coinView(c, hour, scrubbed)
-    const chg = formatChange(v.change24h)
+    const chg = formatChange(c.change24h)
     return (
-      <button type="button" className={`cf-fade chip ${side}`} style={{ borderColor: ring, animationDelay: '1500ms' }} aria-label={`Walk to the ${c.symbol} tree, ${chg}`} onClick={() => walk(useForest.getState().walkId === id ? null : id)}>
+      <button type="button" className={`cf-fade chip ${side}`} style={{ borderColor: ring, animationDelay: '1500ms' }} aria-label={`Open the ${c.symbol} tree, ${chg}`} onClick={() => focus(id)}>
         {side === 'left' && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke={arrow} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 3 5 7l4 4" /></svg>}
-        {c.symbol} <span style={{ color: v.change24h >= 0 ? '#9BCB86' : '#E0917A' }}>{chg}</span>
+        {c.symbol} <span style={{ color: c.change24h >= 0 ? '#9BCB86' : '#E0917A' }}>{chg}</span>
         {side === 'right' && <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke={arrow} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 3 4 4-4 4" /></svg>}
       </button>
     )

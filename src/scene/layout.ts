@@ -12,14 +12,14 @@ export const MODELS: Record<ModelKey, string> = {
 
 /** Signature trees keep their own model and spot in the clearing. */
 const SIGNATURE: Record<string, { model: ModelKey; pos: [number, number] }> = {
-  bitcoin: { model: 'btc', pos: [5, -2] },
-  ethereum: { model: 'eth', pos: [-5, -17] },
-  tether: { model: 'usdt', pos: [12, 8] },
+  bitcoin: { model: 'btc', pos: [1.5, 0] },
+  ethereum: { model: 'eth', pos: [-2.9, 2.9] },
+  tether: { model: 'usdt', pos: [4.4, 3.6] },
 }
 
-/** The rest of the top ten stand behind them, nearest first. */
+/** The rest of the top ten stand close behind them, nearest first: one small grove, not a forest. */
 const SLOTS: [number, number][] = [
-  [-9, -12], [11, -14], [-16, -4], [21, -9], [1, -22], [-21, -20], [27, -24],
+  [-5.2, -2.6], [5.8, -3.6], [-1.2, -5.4], [2.9, -8], [-6.6, -7.6], [8.2, -8.8], [0.4, -11.5],
 ]
 
 const PINES = new Set(['usd-coin', 'tron', 'cardano', 'binancecoin'])
@@ -50,7 +50,7 @@ export function placeTrees(coins: Coin[]): Placed[] {
       signature: !!sig,
       x,
       z,
-      height: 4 + 8.5 * n,
+      height: 2.4 + 4.4 * n,
       yaw: sig ? 0 : ((i * 2.399) % (Math.PI * 2)),
     }
   })
