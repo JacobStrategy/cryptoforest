@@ -13,7 +13,7 @@ export const MODELS: Record<ModelKey, string> = {
 /** Signature trees keep their own model and spot in the clearing. */
 const SIGNATURE: Record<string, { model: ModelKey; pos: [number, number] }> = {
   bitcoin: { model: 'btc', pos: [5, -2] },
-  ethereum: { model: 'eth', pos: [-9, -7] },
+  ethereum: { model: 'eth', pos: [-5, -17] },
   tether: { model: 'usdt', pos: [12, 8] },
 }
 

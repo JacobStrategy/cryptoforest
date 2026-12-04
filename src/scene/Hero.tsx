@@ -208,15 +208,18 @@ function Tree({ t, order }: { t: Placed; order: number }) {
   )
 }
 
-/** Signature trees always wear a tag on desktop; the others show theirs while hovered or picked. */
+/** Signature trees always wear a tag on desktop; the others show theirs while hovered or picked. While walking, only the tree walked to keeps its tag. */
 function useTagged(t: Placed) {
   const active = useForest((s) => s.hoveredId === t.coin.id || s.selectedId === t.coin.id)
+  const walkId = useForest((s) => s.walkId)
   const narrow = useThree((s) => s.size.width < 720)
+  if (walkId) return walkId === t.coin.id
   if (narrow) return t.coin.id === 'bitcoin' || active
   return t.signature || active
 }
 
 const HOME = { pos: new THREE.Vector3(-4, 2.2, 52), look: new THREE.Vector3(-3.5, 6.8, -2) }
+const HOME_NARROW_LOOK = new THREE.Vector3(4.5, 14, -2)
 
 /** Low cinematic camera: drag to swing round the clearing, eases toward a hovered tree, walks up to a picked one. */
 function Rig({ trees }: { trees: Placed[] }) {
@@ -263,6 +266,8 @@ function Rig({ trees }: { trees: Placed[] }) {
     const cut = reduced()
     const narrow = size.width < 720
     // Orbit the home view around the look point.
+    // Phones centre on the oak and look a little higher so its crown sits below the copy.
+    const lookAt = narrow ? HOME_NARROW_LOOK : HOME.look
     const home = HOME.pos.clone().sub(HOME.look)
     if (narrow) home.multiplyScalar(1.35)
     home.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
@@ -270,18 +275,27 @@ function Rig({ trees }: { trees: Placed[] }) {
     // Scene in: camera settles 2% forward.
     const k = cut ? 1 : Math.min(1, (performance.now() - born.current) / 1600)
     home.multiplyScalar(1.02 - 0.02 * (1 - Math.pow(1 - k, 3)))
-    want.copy(HOME.look).add(home)
-    wantLook.copy(HOME.look)
+    want.copy(lookAt).add(home)
+    wantLook.copy(lookAt)
 
     const walkTree = st.walkId ? trees.find((t) => t.coin.id === st.walkId) : null
     const hoverId = st.hoveredId ?? st.selectedId
     const hoverTree = hoverId ? trees.find((t) => t.coin.id === hoverId) : null
     let rate = 1 / 0.9
     if (walkTree) {
-      const tp = new THREE.Vector3(walkTree.x, walkTree.height * 0.5, walkTree.z)
+      // Stand far enough back that the crown and its tag stay in frame.
+      const tp = new THREE.Vector3(walkTree.x, walkTree.height * 0.74, walkTree.z)
       const dir = want.clone().sub(tp).setY(0).normalize()
-      want.copy(tp).addScaledVector(dir, walkTree.height * 1.9 + 4).setY(Math.max(1.8, walkTree.height * 0.32))
+      const dist = walkTree.height * 2.7 + 6
+      want.copy(tp).addScaledVector(dir, dist).setY(Math.max(1.8, walkTree.height * 0.3))
       wantLook.copy(tp)
+      // On wide screens, keep the tree right of the copy column by aiming left of it.
+      if (!narrow) {
+        const right = new THREE.Vector3(dir.z, 0, -dir.x)
+        const halfW = dist * Math.tan(THREE.MathUtils.degToRad(15)) * (size.width / size.height)
+        wantLook.addScaledVector(right, -halfW * 0.38)
+        want.addScaledVector(right, -halfW * 0.38)
+      }
       rate = 1 / 0.8
     } else if (hoverTree) {
       // Dolly 6% toward the tree and turn a quarter of the way to look at it.
